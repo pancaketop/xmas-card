@@ -1900,27 +1900,24 @@ svg#card .wob:nth-child(2n), svg#card .wobt:nth-child(2n) { animation-delay: -.4
     /* letters walk through the rainbow */
     var tts = [].slice.call(ttl.querySelectorAll('.tt')).concat(sub ? [sub] : []);
     var orig = tts.map(function (e) { return e.style.fill; }), hue = 0, hiv = setInterval(function () { hue = (hue + 28) % 360; tts.forEach(function (e, k) { e.style.fill = 'hsl(' + ((hue + k * 40) % 360) + ',95%,78%)'; }); }, 160);
-    /* every doodle spins twice, then settles back where it was */
+    /* every doodle keeps spinning, for as long as the page is open */
     var its = [].slice.call(document.querySelectorAll('#card use[transform]')).filter(function (u) { return !u.closest('.hh'); }).map(function (u) {
       var m = /translate\(([-\d.]+) ([-\d.]+)\) rotate\(([-\d.]+)\) scale\(([-\d.]+) ([-\d.]+)\)/.exec(u.getAttribute('transform') || '');
       return m ? { u: u, x: +m[1], y: +m[2], r: +m[3], sx: +m[4], sy: +m[5], d: Math.random() < .5 ? -1 : 1, k: 1.2 + Math.random() * .8 } : null;
     }).filter(Boolean);
-    var T0 = performance.now(), DUR = 7500, spinIv = null;
+    var T0 = performance.now(), spinIv = null;
     function spin() {
-      var u = Math.min(1, (performance.now() - T0) / DUR), e = u * u * (3 - 2 * u), v = vpArt(), lo = v.top - 70, hi = v.top + v.h + 70;
+      var t = (performance.now() - T0) / 1000, v = vpArt(), lo = v.top - 70, hi = v.top + v.h + 70;
       its.forEach(function (o) {
-        var inV = o.y > lo && o.y < hi;
-        if (!inV && !o._dirty) return;
-        var a = u >= 1 ? 0 : Math.round(o.d * 720 * o.k * e / 15) * 15;
+        if (!(o.y > lo && o.y < hi)) return;
+        var a = Math.round(o.d * 130 * o.k * Math.min(1, t / 1.2) * t / 15) * 15;
         o.u.setAttribute('transform', 'translate(' + o.x + ' ' + o.y + ') rotate(' + (o.r + a) + ') scale(' + o.sx + ' ' + o.sy + ')');
-        o._dirty = inV && u < 1;
       });
-      if (u >= 1) { clearInterval(spinIv); }
     }
     spinIv = setInterval(spin, 130); /* the finale is a party the person triggered themselves, so it plays even with reduced motion on */
     /* the banner */
     var pop = document.createElement('div'); pop.id = 'champ-pop';
-    pop.innerHTML = "<b>you're a<br>christmas champion!</b><i>every event. every secret.</i>";
+    pop.innerHTML = "<b>you're a<br>christmas champion!</b>";
     document.body.appendChild(pop);
     setTimeout(function () { pop.classList.add('on'); }, 700);
     setTimeout(function () { pop.classList.remove('on'); }, 6200);
