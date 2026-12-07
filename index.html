@@ -2,8 +2,13 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Christmas Card</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Merry Christmas</title>
+<meta name="theme-color" content="#6c91b8">
+<meta name="description" content="A little Christmas card. Poke around, some things are hiding.">
+<meta property="og:title" content="Merry Christmas">
+<meta property="og:description" content="Poke around. Some things are hiding.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%236c91b8'/%3E%3Cg stroke='%23fff' stroke-width='4' stroke-linecap='round' fill='none'%3E%3Cpath d='M32 10v44M13 21l38 22M13 43l38-22'/%3E%3Cpath d='M26 12l6 6 6-6M26 52l6-6 6 6' stroke-width='3'/%3E%3C/g%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Caveat+Brush&family=Pacifico&family=Permanent+Marker&family=Gochi+Hand&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
@@ -813,14 +818,6 @@ svg#card .wob:nth-child(2n), svg#card .wobt:nth-child(2n) { animation-delay: -.4
 <div class="ask" id="ask" role="dialog" aria-live="polite"><p>visit this memory again?</p><div><button type="button" id="ask-yes">yeh</button><button type="button" id="ask-no">nah</button></div></div>
 <div class="evpanel" id="evpanel"><div><h2 id="ev-title"></h2><p>this is where the photos and games for this one will live.</p><button type="button" id="ev-back">back to the card</button></div></div>
 
-<div class="aids" role="group" aria-label="Design aids">
-  <span>Design aids</span>
-  <button type="button" data-toggle="show-slots" aria-pressed="false">Personal slots</button>
-  <button type="button" data-toggle="show-spots" aria-pressed="false">Events &amp; secrets</button>
-  <button type="button" id="night-btn" aria-pressed="false">Night</button>
-  <button type="button" id="replay-btn">Replay</button>
-  <button type="button" id="finish-btn">Finish</button>
-</div>
 
 <script>
 (function () {
@@ -841,7 +838,7 @@ svg#card .wob:nth-child(2n), svg#card .wobt:nth-child(2n) { animation-delay: -.4
   });
 
   /* replay the drawing */
-  document.getElementById('replay-btn').addEventListener('click', function () {
+  var rpb = document.getElementById('replay-btn'); if (rpb) rpb.addEventListener('click', function () {
     ['--drawn', '--popn', '--tn'].forEach(function (p) { card.style.setProperty(p, 'none'); });
     void card.getBoundingClientRect();
     ['--drawn', '--popn', '--tn'].forEach(function (p) { card.style.removeProperty(p); });
@@ -855,33 +852,37 @@ svg#card .wob:nth-child(2n), svg#card .wobt:nth-child(2n) { animation-delay: -.4
     function apply() {
       sheet.classList.toggle('night', on);
       root.classList.toggle('night', on);
-      nightBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
+      if (nightBtn) nightBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
       card.style.opacity = '1';
     }
     if (soft) { card.style.opacity = '0.15'; setTimeout(apply, 230); } else { apply(); }
   }
-  nightBtn.addEventListener('click', function () { setNight(!night, true); });
+  if (nightBtn) nightBtn.addEventListener('click', function () { setNight(!night, true); });
+
+  /* progress is kept on the phone, so reloading or coming back later doesn't start over */
+  var SAVE = { s: {}, e: {}, a: 0, h: 0, f: 0 }, SKEY = 'xmas-card-progress';
+  try { var _sv = JSON.parse(localStorage.getItem(SKEY) || 'null'); if (_sv && typeof _sv === 'object') { SAVE.s = _sv.s || {}; SAVE.e = _sv.e || {}; SAVE.a = _sv.a ? 1 : 0; SAVE.h = _sv.h ? 1 : 0; SAVE.f = _sv.f ? 1 : 0; } } catch (err) {}
+  function saveProg() { try { localStorage.setItem(SKEY, JSON.stringify(SAVE)); } catch (err) {} }
+  var RESTORING = false;
 
   /* secrets */
   var found = {};
   var secretsVal = document.getElementById('secrets-val');
   function findSecret(id) {
     if (found[id]) return;
-    found[id] = true;
+    found[id] = true; SAVE.s[id] = 1; saveProg();
     var _b = document.querySelector('[data-k="s-' + id + '"]'); if (_b) _b.classList.add('got');
     secretsVal.textContent = Object.keys(found).length;
-    secretsVal.classList.remove('bump'); void secretsVal.offsetWidth; secretsVal.classList.add('bump');
-    checkFin();
+    if (!RESTORING) { secretsVal.classList.remove('bump'); void secretsVal.offsetWidth; secretsVal.classList.add('bump'); checkFin(); }
   }
 
   var evFound = {}, evVal = document.getElementById('events-val');
   function findEvent(id) {
     if (evFound[id]) return;
-    evFound[id] = true;
+    evFound[id] = true; SAVE.e[id] = 1; saveProg();
     var _b = document.querySelector('[data-k="e-' + id + '"]'); if (_b) _b.classList.add('got');
     evVal.textContent = Object.keys(evFound).length;
-    evVal.classList.remove('bump'); void evVal.offsetWidth; evVal.classList.add('bump');
-    checkFin();
+    if (!RESTORING) { evVal.classList.remove('bump'); void evVal.offsetWidth; evVal.classList.add('bump'); checkFin(); }
   }
   var hud = document.querySelector('.hud');
   function lerpC(a, b, t) { return a.map(function (v, i) { return Math.round(v + (b[i] - v) * t); }); }
@@ -1290,8 +1291,8 @@ svg#card .wob:nth-child(2n), svg#card .wobt:nth-child(2n) { animation-delay: -.4
   window.addEventListener('message', function (e) {
     if (!gameFrame || e.source !== gameFrame.contentWindow) return;
     var d = e.data || {};
-    if (d.type === 'yg-secret') { arcadeWon = true; findSecret('arcade'); if (ctrlUse && !hardWon) { ctrlUse.setAttribute('href', '#shipM'); ctrlUse.classList.add('shipjit'); } }
-    if (d.type === 'yg-hard') { hardWon = true; arcadeWon = true; if (ctrlUse) { ctrlUse.setAttribute('href', '#shipH'); ctrlUse.classList.add('shipjit'); } }
+    if (d.type === 'yg-secret') { arcadeWon = true; SAVE.a = 1; saveProg(); findSecret('arcade'); if (ctrlUse && !hardWon) { ctrlUse.setAttribute('href', '#shipM'); ctrlUse.classList.add('shipjit'); } }
+    if (d.type === 'yg-hard') { hardWon = true; arcadeWon = true; SAVE.a = 1; SAVE.h = 1; saveProg(); if (ctrlUse) { ctrlUse.setAttribute('href', '#shipH'); ctrlUse.classList.add('shipjit'); } }
     if (d.type === 'yg-end') leaveEvent();
     if (d.type === 'yg-save' && d.blob) saveFile(d.blob, d.filename);
   });
@@ -1884,7 +1885,7 @@ svg#card .wob:nth-child(2n), svg#card .wobt:nth-child(2n) { animation-delay: -.4
   var finished = false, FIN_S = 13, FIN_E = 5;
   function checkFin() {
     if (finished || Object.keys(found).length < FIN_S || Object.keys(evFound).length < FIN_E) return;
-    finished = true;
+    finished = true; SAVE.f = 1; saveProg();
     (function wait() { if (flooding || askPending || panel.classList.contains('on')) { setTimeout(wait, 600); return; } setTimeout(celebrate, 900); })();
   }
   function celebrate() {
@@ -1954,7 +1955,18 @@ svg#card .wob:nth-child(2n), svg#card .wobt:nth-child(2n) { animation-delay: -.4
     setTimeout(function () { clearInterval(hiv); tts.forEach(function (e, k) { e.style.fill = orig[k]; }); }, 24000);
   }
 
-  (function () { var fb = document.getElementById('finish-btn'); if (fb) fb.addEventListener('click', function () { if (document.getElementById('champ-pop')) return; finished = true; celebrate(); }); })();
+  /* put back what was found on earlier visits (quietly: no bumps, no party) */
+  RESTORING = true;
+  if (SAVE.f) finished = true;
+  Object.keys(SAVE.s).forEach(function (k) { found[k] = false; findSecret(k); });
+  Object.keys(SAVE.e).forEach(function (k) { evFound[k] = false; findEvent(k); });
+  RESTORING = false;
+  if (SAVE.a) arcadeWon = true;
+  if (SAVE.h) { hardWon = true; arcadeWon = true; }
+  if (typeof ctrlUse !== 'undefined' && ctrlUse && (SAVE.a || SAVE.h)) ctrlUse.setAttribute('href', SAVE.h ? '#shipH' : '#shipM');
+  /* test shortcuts: add #finish or #night to the address */
+  if (location.hash === '#night') setNight(true, false);
+  if (location.hash === '#finish') setTimeout(function () { finished = true; celebrate(); }, 1200);
 
   /* polaroid: a random photo from the pool (swap these placeholders for real image URLs) */
   var PHOTOS = ["data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20120%20120%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%220%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22hsl%28210%2C55%25%2C78%25%29%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22hsl%28230%2C45%25%2C48%25%29%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect%20width%3D%22120%22%20height%3D%22120%22%20fill%3D%22url%28%23g%29%22/%3E%3Ccircle%20cx%3D%2242%22%20cy%3D%2234%22%20r%3D%2214%22%20fill%3D%22hsl%28210%2C80%25%2C92%25%29%22/%3E%3Cpath%20d%3D%22M0%2092%20L30%2058%20L56%2084%20L82%2050%20L120%2090%20V120%20H0Z%22%20fill%3D%22hsl%28210%2C40%25%2C30%25%29%22%20opacity%3D%22.75%22/%3E%3Ctext%20x%3D%2260%22%20y%3D%22112%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%20font-size%3D%2216%22%20fill%3D%22white%22%20opacity%3D%22.9%22%3Ephoto%201%3C/text%3E%3C/svg%3E","data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20120%20120%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%220%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22hsl%2820%2C55%25%2C78%25%29%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22hsl%2840%2C45%25%2C48%25%29%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect%20width%3D%22120%22%20height%3D%22120%22%20fill%3D%22url%28%23g%29%22/%3E%3Ccircle%20cx%3D%2254%22%20cy%3D%2234%22%20r%3D%2214%22%20fill%3D%22hsl%2820%2C80%25%2C92%25%29%22/%3E%3Cpath%20d%3D%22M0%2092%20L30%2058%20L56%2084%20L82%2050%20L120%2090%20V120%20H0Z%22%20fill%3D%22hsl%2820%2C40%25%2C30%25%29%22%20opacity%3D%22.75%22/%3E%3Ctext%20x%3D%2260%22%20y%3D%22112%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%20font-size%3D%2216%22%20fill%3D%22white%22%20opacity%3D%22.9%22%3Ephoto%202%3C/text%3E%3C/svg%3E","data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20120%20120%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%220%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22hsl%28340%2C55%25%2C78%25%29%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22hsl%28360%2C45%25%2C48%25%29%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect%20width%3D%22120%22%20height%3D%22120%22%20fill%3D%22url%28%23g%29%22/%3E%3Ccircle%20cx%3D%2266%22%20cy%3D%2234%22%20r%3D%2214%22%20fill%3D%22hsl%28340%2C80%25%2C92%25%29%22/%3E%3Cpath%20d%3D%22M0%2092%20L30%2058%20L56%2084%20L82%2050%20L120%2090%20V120%20H0Z%22%20fill%3D%22hsl%28340%2C40%25%2C30%25%29%22%20opacity%3D%22.75%22/%3E%3Ctext%20x%3D%2260%22%20y%3D%22112%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%20font-size%3D%2216%22%20fill%3D%22white%22%20opacity%3D%22.9%22%3Ephoto%203%3C/text%3E%3C/svg%3E","data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20120%20120%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%220%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22hsl%28150%2C55%25%2C78%25%29%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22hsl%28170%2C45%25%2C48%25%29%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect%20width%3D%22120%22%20height%3D%22120%22%20fill%3D%22url%28%23g%29%22/%3E%3Ccircle%20cx%3D%2278%22%20cy%3D%2234%22%20r%3D%2214%22%20fill%3D%22hsl%28150%2C80%25%2C92%25%29%22/%3E%3Cpath%20d%3D%22M0%2092%20L30%2058%20L56%2084%20L82%2050%20L120%2090%20V120%20H0Z%22%20fill%3D%22hsl%28150%2C40%25%2C30%25%29%22%20opacity%3D%22.75%22/%3E%3Ctext%20x%3D%2260%22%20y%3D%22112%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%20font-size%3D%2216%22%20fill%3D%22white%22%20opacity%3D%22.9%22%3Ephoto%204%3C/text%3E%3C/svg%3E","data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20120%20120%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%220%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22hsl%28270%2C55%25%2C78%25%29%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22hsl%28290%2C45%25%2C48%25%29%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect%20width%3D%22120%22%20height%3D%22120%22%20fill%3D%22url%28%23g%29%22/%3E%3Ccircle%20cx%3D%2290%22%20cy%3D%2234%22%20r%3D%2214%22%20fill%3D%22hsl%28270%2C80%25%2C92%25%29%22/%3E%3Cpath%20d%3D%22M0%2092%20L30%2058%20L56%2084%20L82%2050%20L120%2090%20V120%20H0Z%22%20fill%3D%22hsl%28270%2C40%25%2C30%25%29%22%20opacity%3D%22.75%22/%3E%3Ctext%20x%3D%2260%22%20y%3D%22112%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%20font-size%3D%2216%22%20fill%3D%22white%22%20opacity%3D%22.9%22%3Ephoto%205%3C/text%3E%3C/svg%3E","data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20120%20120%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%220%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22hsl%2860%2C55%25%2C78%25%29%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22hsl%2880%2C45%25%2C48%25%29%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect%20width%3D%22120%22%20height%3D%22120%22%20fill%3D%22url%28%23g%29%22/%3E%3Ccircle%20cx%3D%22102%22%20cy%3D%2234%22%20r%3D%2214%22%20fill%3D%22hsl%2860%2C80%25%2C92%25%29%22/%3E%3Cpath%20d%3D%22M0%2092%20L30%2058%20L56%2084%20L82%2050%20L120%2090%20V120%20H0Z%22%20fill%3D%22hsl%2860%2C40%25%2C30%25%29%22%20opacity%3D%22.75%22/%3E%3Ctext%20x%3D%2260%22%20y%3D%22112%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%20font-size%3D%2216%22%20fill%3D%22white%22%20opacity%3D%22.9%22%3Ephoto%206%3C/text%3E%3C/svg%3E","data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20120%20120%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%220%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22hsl%28300%2C55%25%2C78%25%29%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22hsl%28320%2C45%25%2C48%25%29%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect%20width%3D%22120%22%20height%3D%22120%22%20fill%3D%22url%28%23g%29%22/%3E%3Ccircle%20cx%3D%22114%22%20cy%3D%2234%22%20r%3D%2214%22%20fill%3D%22hsl%28300%2C80%25%2C92%25%29%22/%3E%3Cpath%20d%3D%22M0%2092%20L30%2058%20L56%2084%20L82%2050%20L120%2090%20V120%20H0Z%22%20fill%3D%22hsl%28300%2C40%25%2C30%25%29%22%20opacity%3D%22.75%22/%3E%3Ctext%20x%3D%2260%22%20y%3D%22112%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%20font-size%3D%2216%22%20fill%3D%22white%22%20opacity%3D%22.9%22%3Ephoto%207%3C/text%3E%3C/svg%3E","data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20120%20120%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%220%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22hsl%28110%2C55%25%2C78%25%29%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22hsl%28130%2C45%25%2C48%25%29%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect%20width%3D%22120%22%20height%3D%22120%22%20fill%3D%22url%28%23g%29%22/%3E%3Ccircle%20cx%3D%22126%22%20cy%3D%2234%22%20r%3D%2214%22%20fill%3D%22hsl%28110%2C80%25%2C92%25%29%22/%3E%3Cpath%20d%3D%22M0%2092%20L30%2058%20L56%2084%20L82%2050%20L120%2090%20V120%20H0Z%22%20fill%3D%22hsl%28110%2C40%25%2C30%25%29%22%20opacity%3D%22.75%22/%3E%3Ctext%20x%3D%2260%22%20y%3D%22112%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%20font-size%3D%2216%22%20fill%3D%22white%22%20opacity%3D%22.9%22%3Ephoto%208%3C/text%3E%3C/svg%3E","data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20120%20120%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%220%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22hsl%28240%2C55%25%2C78%25%29%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22hsl%28260%2C45%25%2C48%25%29%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect%20width%3D%22120%22%20height%3D%22120%22%20fill%3D%22url%28%23g%29%22/%3E%3Ccircle%20cx%3D%22138%22%20cy%3D%2234%22%20r%3D%2214%22%20fill%3D%22hsl%28240%2C80%25%2C92%25%29%22/%3E%3Cpath%20d%3D%22M0%2092%20L30%2058%20L56%2084%20L82%2050%20L120%2090%20V120%20H0Z%22%20fill%3D%22hsl%28240%2C40%25%2C30%25%29%22%20opacity%3D%22.75%22/%3E%3Ctext%20x%3D%2260%22%20y%3D%22112%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%20font-size%3D%2216%22%20fill%3D%22white%22%20opacity%3D%22.9%22%3Ephoto%209%3C/text%3E%3C/svg%3E","data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20120%20120%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%220%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22hsl%28180%2C55%25%2C78%25%29%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22hsl%28200%2C45%25%2C48%25%29%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect%20width%3D%22120%22%20height%3D%22120%22%20fill%3D%22url%28%23g%29%22/%3E%3Ccircle%20cx%3D%22150%22%20cy%3D%2234%22%20r%3D%2214%22%20fill%3D%22hsl%28180%2C80%25%2C92%25%29%22/%3E%3Cpath%20d%3D%22M0%2092%20L30%2058%20L56%2084%20L82%2050%20L120%2090%20V120%20H0Z%22%20fill%3D%22hsl%28180%2C40%25%2C30%25%29%22%20opacity%3D%22.75%22/%3E%3Ctext%20x%3D%2260%22%20y%3D%22112%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%20font-size%3D%2216%22%20fill%3D%22white%22%20opacity%3D%22.9%22%3Ephoto%2010%3C/text%3E%3C/svg%3E","data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20120%20120%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%220%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22hsl%28330%2C55%25%2C78%25%29%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22hsl%28350%2C45%25%2C48%25%29%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect%20width%3D%22120%22%20height%3D%22120%22%20fill%3D%22url%28%23g%29%22/%3E%3Ccircle%20cx%3D%22162%22%20cy%3D%2234%22%20r%3D%2214%22%20fill%3D%22hsl%28330%2C80%25%2C92%25%29%22/%3E%3Cpath%20d%3D%22M0%2092%20L30%2058%20L56%2084%20L82%2050%20L120%2090%20V120%20H0Z%22%20fill%3D%22hsl%28330%2C40%25%2C30%25%29%22%20opacity%3D%22.75%22/%3E%3Ctext%20x%3D%2260%22%20y%3D%22112%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%20font-size%3D%2216%22%20fill%3D%22white%22%20opacity%3D%22.9%22%3Ephoto%2011%3C/text%3E%3C/svg%3E","data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20120%20120%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%220%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22hsl%2840%2C55%25%2C78%25%29%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22hsl%2860%2C45%25%2C48%25%29%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect%20width%3D%22120%22%20height%3D%22120%22%20fill%3D%22url%28%23g%29%22/%3E%3Ccircle%20cx%3D%22174%22%20cy%3D%2234%22%20r%3D%2214%22%20fill%3D%22hsl%2840%2C80%25%2C92%25%29%22/%3E%3Cpath%20d%3D%22M0%2092%20L30%2058%20L56%2084%20L82%2050%20L120%2090%20V120%20H0Z%22%20fill%3D%22hsl%2840%2C40%25%2C30%25%29%22%20opacity%3D%22.75%22/%3E%3Ctext%20x%3D%2260%22%20y%3D%22112%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%20font-size%3D%2216%22%20fill%3D%22white%22%20opacity%3D%22.9%22%3Ephoto%2012%3C/text%3E%3C/svg%3E","data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20120%20120%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%220%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22hsl%28130%2C55%25%2C78%25%29%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22hsl%28150%2C45%25%2C48%25%29%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect%20width%3D%22120%22%20height%3D%22120%22%20fill%3D%22url%28%23g%29%22/%3E%3Ccircle%20cx%3D%22186%22%20cy%3D%2234%22%20r%3D%2214%22%20fill%3D%22hsl%28130%2C80%25%2C92%25%29%22/%3E%3Cpath%20d%3D%22M0%2092%20L30%2058%20L56%2084%20L82%2050%20L120%2090%20V120%20H0Z%22%20fill%3D%22hsl%28130%2C40%25%2C30%25%29%22%20opacity%3D%22.75%22/%3E%3Ctext%20x%3D%2260%22%20y%3D%22112%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%20font-size%3D%2216%22%20fill%3D%22white%22%20opacity%3D%22.9%22%3Ephoto%2013%3C/text%3E%3C/svg%3E","data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20120%20120%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%220%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22hsl%28280%2C55%25%2C78%25%29%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22hsl%28300%2C45%25%2C48%25%29%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect%20width%3D%22120%22%20height%3D%22120%22%20fill%3D%22url%28%23g%29%22/%3E%3Ccircle%20cx%3D%22198%22%20cy%3D%2234%22%20r%3D%2214%22%20fill%3D%22hsl%28280%2C80%25%2C92%25%29%22/%3E%3Cpath%20d%3D%22M0%2092%20L30%2058%20L56%2084%20L82%2050%20L120%2090%20V120%20H0Z%22%20fill%3D%22hsl%28280%2C40%25%2C30%25%29%22%20opacity%3D%22.75%22/%3E%3Ctext%20x%3D%2260%22%20y%3D%22112%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%20font-size%3D%2216%22%20fill%3D%22white%22%20opacity%3D%22.9%22%3Ephoto%2014%3C/text%3E%3C/svg%3E","data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20120%20120%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%220%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22hsl%2890%2C55%25%2C78%25%29%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22hsl%28110%2C45%25%2C48%25%29%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect%20width%3D%22120%22%20height%3D%22120%22%20fill%3D%22url%28%23g%29%22/%3E%3Ccircle%20cx%3D%22210%22%20cy%3D%2234%22%20r%3D%2214%22%20fill%3D%22hsl%2890%2C80%25%2C92%25%29%22/%3E%3Cpath%20d%3D%22M0%2092%20L30%2058%20L56%2084%20L82%2050%20L120%2090%20V120%20H0Z%22%20fill%3D%22hsl%2890%2C40%25%2C30%25%29%22%20opacity%3D%22.75%22/%3E%3Ctext%20x%3D%2260%22%20y%3D%22112%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%20font-size%3D%2216%22%20fill%3D%22white%22%20opacity%3D%22.9%22%3Ephoto%2015%3C/text%3E%3C/svg%3E"];
@@ -1966,7 +1978,8 @@ svg#card .wob:nth-child(2n), svg#card .wobt:nth-child(2n) { animation-delay: -.4
     var first = arr[0], last = arr[arr.length - 1], mid = arr.slice(1, -1);
     for (var i = mid.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = mid[i]; mid[i] = mid[j]; mid[j] = t; }
     PHOTOS = [first].concat(mid, [last]); poN = 0;
-    PHOTOS.forEach(function (u) { var im = new Image(); im.src = u; });
+    PHOTOS.slice(0, 2).forEach(function (u) { var im = new Image(); im.src = u; });
+    setTimeout(function () { PHOTOS.slice(2).forEach(function (u) { var im = new Image(); im.src = u; }); }, 5000);
   }
   activate(document.getElementById('pola-hit'), function () {
     var i = poN % PHOTOS.length;
