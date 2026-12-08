@@ -66,6 +66,9 @@ body:has(.sheet.night)::after { opacity: 1; }
 .sheet.fin .bg.rbw { opacity: 1; animation: rbflow 3.6s steps(9, end) infinite; }
 @keyframes rbflow { from { background-position: 0 0; } to { background-position: 0 840px; } }
 #champ-pop { position: fixed; left: 0; right: 0; top: 60%; z-index: 60; text-align: center; pointer-events: none; opacity: 0; transform: scale(.4) rotate(-6deg); transition: opacity .35s ease, transform .5s cubic-bezier(.3,1.6,.5,1); }
+#restart-btn { position: fixed; left: 50%; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); transform: translate(-50%, 14px); z-index: 58; font: 700 17px var(--hand); color: #fff; background: rgba(20,32,70,.55); border: 1.5px solid rgba(255,255,255,.75); border-radius: 22px; padding: 7px 18px; opacity: 0; transition: opacity .5s ease, transform .5s ease; -webkit-tap-highlight-color: transparent; white-space: nowrap; }
+#restart-btn.on { opacity: .9; transform: translate(-50%, 0); }
+#restart-btn.arm { background: rgba(150,30,50,.75); }
 #champ-pop.on { opacity: 1; transform: scale(1) rotate(-3deg); }
 #champ-pop b { display: block; font: 400 54px/1.02 var(--display); color: #fff; text-shadow: 0 3px 0 rgba(30,40,90,.55), 0 0 22px rgba(255,255,255,.7); padding: 0 18px; }
 #champ-pop i { display: block; margin-top: 10px; font: 700 24px var(--hand); font-style: normal; color: #fff; text-shadow: 0 2px 0 rgba(30,40,90,.5); }
@@ -1827,7 +1830,7 @@ svg#card .wob:nth-child(2n), svg#card .wobt:nth-child(2n) { animation-delay: -.4
     })(t0);
   }
   /* the last triangle comes down: one long banner slides along the wire */
-  function bahumbug() {
+  function bahumbug(quiet) {
     var Y = 792, SAG = 16, BH = 38, g = mk('g', { 'class': 'bahum' }), sw = mk('g', { 'class': 'bsw' }); g.appendChild(sw);
     function curve(dy) { return 'M-6 ' + (Y + dy) + ' Q200 ' + (Y + dy + 2 * SAG) + ' 406 ' + (Y + dy); }
     sw.appendChild(mk('path', { d: curve(0) + ' L406 ' + (Y + BH) + ' Q200 ' + (Y + BH + 2 * SAG) + ' -6 ' + (Y + BH) + ' Z', 'class': 'bb' }));
@@ -1839,7 +1842,7 @@ svg#card .wob:nth-child(2n), svg#card .wobt:nth-child(2n) { animation-delay: -.4
     sw.appendChild(mk('path', { id: 'bah-p', d: 'M-6 ' + (Y + BH / 2 + 10) + ' Q200 ' + (Y + BH / 2 + 10 + 2 * SAG) + ' 406 ' + (Y + BH / 2 + 10), fill: 'none', stroke: 'none' }));
     var tx = mk('text', { 'text-anchor': 'middle' }), tp = mk('textPath', { href: '#bah-p', startOffset: '50%', textLength: 300, lengthAdjust: 'spacingAndGlyphs' }); tp.textContent = 'BAHUMBUG!'; tx.appendChild(tp); sw.appendChild(tx);
     fxG.appendChild(g);
-    g.animate([{ transform: 'translateX(440px)' }, { transform: 'translateX(-14px)', offset: .7 }, { transform: 'translateX(0)' }], { duration: 1500, easing: 'cubic-bezier(.3,.7,.4,1)', fill: 'forwards' });
+    if (!quiet) g.animate([{ transform: 'translateX(440px)' }, { transform: 'translateX(-14px)', offset: .7 }, { transform: 'translateX(0)' }], { duration: 1500, easing: 'cubic-bezier(.3,.7,.4,1)', fill: 'forwards' });
   }
   [].slice.call(document.querySelectorAll('.flag')).forEach(function (f) {
     var down = false, sx = 0, sy = 0, px = 0, py = 0, pr = 0, k = 1;
@@ -1884,11 +1887,11 @@ svg#card .wob:nth-child(2n), svg#card .wobt:nth-child(2n) { animation-delay: -.4
     finished = true; SAVE.f = 1; saveProg();
     (function wait() { if (flooding || askPending || panel.classList.contains('on')) { setTimeout(wait, 600); return; } setTimeout(celebrate, 900); })();
   }
-  function celebrate() {
+  function celebrate(quiet) {
     var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
     document.documentElement.style.overflow = '';
-    try { window.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' }); } catch (e) { window.scrollTo(0, 0); }
-    try { if (navigator.vibrate) navigator.vibrate([80, 60, 80, 60, 200]); } catch (e) {}
+    if (!quiet) { try { window.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' }); } catch (e) { window.scrollTo(0, 0); }
+    try { if (navigator.vibrate) navigator.vibrate([80, 60, 80, 60, 200]); } catch (e) {} }
     sheet.classList.add('fin');
     /* the title becomes a champion's title */
     var ttl = document.getElementById('title');
@@ -1915,6 +1918,7 @@ svg#card .wob:nth-child(2n), svg#card .wobt:nth-child(2n) { animation-delay: -.4
       });
     }
     spinIv = setInterval(spin, 130); /* the finale is a party the person triggered themselves, so it plays even with reduced motion on */
+    if (!quiet) {
     /* the banner */
     var pop = document.createElement('div'); pop.id = 'champ-pop';
     pop.innerHTML = "<b>you're a<br>christmas champion!</b>";
@@ -1944,16 +1948,71 @@ svg#card .wob:nth-child(2n), svg#card .wobt:nth-child(2n) { animation-delay: -.4
         requestAnimationFrame(frame);
       })(C0);
     }
-    /* the tallies throw sparks too */
-    setTimeout(function () { clearInterval(hiv); tts.forEach(function (e, k) { e.style.fill = orig[k]; }); }, 24000);
+    }
+    /* once the finished page has been on screen a couple of seconds, offer a way to start over */
+    setTimeout(showRestart, 2000);
+  }
+  function showRestart() {
+    if (document.getElementById('restart-btn')) return;
+    var b = document.createElement('button'); b.id = 'restart-btn'; b.type = 'button'; b.textContent = 'start over';
+    var armed = false, tm = null;
+    b.addEventListener('click', function () {
+      if (!armed) { armed = true; b.textContent = 'tap again to clear everything'; b.classList.add('arm'); tm = setTimeout(function () { armed = false; b.textContent = 'start over'; b.classList.remove('arm'); }, 4000); return; }
+      clearTimeout(tm);
+      try { ['xmas-card-progress', 'ygArcadeBest', 'ygHardBest', 'ygHardWon'].forEach(function (k) { localStorage.removeItem(k); }); } catch (err) {}
+      location.replace(location.pathname + location.search);
+    });
+    document.body.appendChild(b);
+    requestAnimationFrame(function () { b.classList.add('on'); });
   }
 
   /* put back what was found on earlier visits (quietly: no bumps, no party) */
   RESTORING = true;
-  if (SAVE.f) finished = true;
   Object.keys(SAVE.s).forEach(function (k) { found[k] = false; findSecret(k); });
   Object.keys(SAVE.e).forEach(function (k) { evFound[k] = false; findEvent(k); });
   RESTORING = false;
+  /* and put the finished doodles back the way they were left */
+  function T(fn) { try { fn(); } catch (err) {} }
+  (function restoreVisuals() {
+    var S = SAVE.s, E = SAVE.e;
+    if (S.chair) T(function () { chairDone = true; document.getElementById('chair-scratch').classList.add('on'); show('chair-m1'); show('chair-m2'); });
+    if (S.gb) T(function () { gbStage = 3; still(gbUse); gbUse.setAttribute('href', '#gb3'); });
+    if (S.sushi) T(function () { suStage = 3; still(suUse); suUse.setAttribute('href', '#sushi3'); show('sushi-m1'); show('sushi-m2'); });
+    if (S.snow) T(function () { smStage = 3; still(smUse); smUse.setAttribute('href', '#sm3'); });
+    if (S.santa) T(function () { sTaps = 3; still(santaUse); santaUse.setAttribute('href', '#santa3'); });
+    if (S.axe) T(function () { axeDone = true; still(axeUse); axeUse.setAttribute('href', '#axeT'); });
+    if (S.gifts) T(function () {
+      giftsOpened = 3;
+      ['g1', 'g2', 'g3'].forEach(function (id, i) {
+        var use = document.getElementById(id + '-use'), hand = document.getElementById(id + '-hand');
+        giftDone[id] = true; still(use); use.setAttribute('href', '#gift2'); hand.setAttribute('data-h', giftOrder[i]); hand.classList.add('up');
+      });
+    });
+    if (S.flags) T(function () {
+      [].slice.call(document.querySelectorAll('.flag')).forEach(function (f) { f.classList.add('fall'); f.style.animationDuration = '0s'; f.style.animationDelay = '0s'; });
+      flagsOff = FLAG_N; bahumbug(true);
+    });
+    if (S.arcade) T(function () { ctrlN = 10; still(ctrlUse); });
+    if (E.random) T(function () { starStage = 3; starLit.classList.add('on'); starLit.setAttribute('data-s', 3); document.getElementById('tree-sg').classList.add('on'); });
+    if (E.vgdn) T(function () {
+      cheered = true; placeA(BP.x - 33, BP.y - 5, 9);
+      beerB.setAttribute('transform', 'translate(' + BP.x + ' ' + BP.y + ') rotate(-9)');
+      document.getElementById('clink-fx').classList.add('on'); show('cheers-m');
+      document.querySelector('#beerA .shake').classList.add('still');
+    });
+    if (E.hiking) T(function () {
+      bkN = 3; bkTxt.textContent = '3/3';
+      ['pc1', 'pc2', 'pc3'].forEach(function (id, i) {
+        var pu = document.getElementById(id).querySelector('use'); if (pu) pu.style.visibility = 'hidden';
+        var h = document.getElementById(id + '-hit'); if (h) h.style.pointerEvents = 'none';
+        var lp = BK_SPOTS[i];
+        bkIn.appendChild(mk('use', { 'class': 'it', style: '--t:.5;stroke-width:2.3;--drawn:none;--popn:none', href: '#pinecone', transform: 'translate(' + lp[0] + ' ' + lp[1] + ') rotate(' + lp[2] + ') scale(.5)' }));
+      });
+    });
+    if (E.trips) T(function () { camN = 3; });
+    if (E.concerts) T(function () { bellIds.forEach(function (id) { rung[id] = true; still(document.getElementById(id + '-use')); }); nRung = 3; bellLoop(); });
+  })();
+  if (SAVE.f) { finished = true; T(function () { celebrate(true); }); }
   if (SAVE.a) arcadeWon = true;
   if (SAVE.h) { hardWon = true; arcadeWon = true; }
   if (typeof ctrlUse !== 'undefined' && ctrlUse && (SAVE.a || SAVE.h)) ctrlUse.setAttribute('href', SAVE.h ? '#shipH' : '#shipM');
